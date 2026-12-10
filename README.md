@@ -528,14 +528,6 @@ Good first issues:
 
 ---
 
-## ❤️ Sponsors
-
-A huge thank you to our amazing sponsors for supporting this project!
-
-- [@Divypratap93](https://github.com/Divypratap93) — $10 🇬🇧
-
----
-
 
 ## ⭐ Support
 
