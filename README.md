@@ -36,16 +36,10 @@
 
 ---
 
-## 🎬 Step-by-Step Video Setup Guide
-
-Get your self-hosted Instagram automation platform live in under 18 minutes! Follow this step-by-step video tutorial to fork, configure, and deploy the application.
+## Dashboard Preview
 
 <p align="center">
   <img src="public/dashboard-preview.jpg" alt="Aura Farming Automation Dashboard" width="680">
-</p>
-
-<p align="center">
-  👉 <strong><a href="" target="_blank">Click here to watch the full step-by-step tutorial on YouTube</a></strong>
 </p>
 
 ---
