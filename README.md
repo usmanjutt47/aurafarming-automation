@@ -510,11 +510,11 @@ Aura Farming Automation can be used as:
 
 ## 🤝 Contributing
 
-Contributions are welcome.
+Contributions are welcome. If you'd like to contribute or get in touch:
 
-Join our **[Discord community](https://discord.gg/7J9E7bNvX)** for discussions, support, and updates!
-
-Join our **[Telegram group](https://t.me/instagramautomationp8)** for quick help, updates, and community chat!
+- **Email:** [usmanjutt04747@gmail.com](mailto:usmanjutt04747@gmail.com)
+- **Instagram:** DM [@aurafarming.studio](https://www.instagram.com/aurafarming.studio/)
+- **LinkedIn:** [Muhammad Usman Tariq](https://www.linkedin.com/in/muhammad-usman-tariq-ab33ab32a/)
 
 Good first issues:
 
