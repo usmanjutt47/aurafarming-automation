@@ -36,17 +36,13 @@
 
 ---
 
-## 🎬 Step-by-Step Video Setup Guide
-
-Get your self-hosted Instagram automation platform live in under 18 minutes! Follow this step-by-step video tutorial to fork, configure, and deploy the application.
+## Dashboard Preview & Live Demo
 
 <p align="center">
   <img src="public/dashboard-preview.jpg" alt="Aura Farming Automation Dashboard" width="680">
 </p>
 
-<p align="center">
-  👉 <strong><a href="" target="_blank">Click here to watch the full step-by-step tutorial on YouTube</a></strong>
-</p>
+> **Try it live:** Follow [@aurafarming.studio](https://www.instagram.com/aurafarming.studio/) and comment **`studio`** on [this Instagram Reel](https://www.instagram.com/reel/Dgwn3MhhVpo/) — the automation will verify your follow status and send you the DM automatically.
 
 ---
 
@@ -514,11 +510,11 @@ Aura Farming Automation can be used as:
 
 ## 🤝 Contributing
 
-Contributions are welcome.
+Contributions are welcome. If you'd like to contribute or get in touch:
 
-Join our **[Discord community](https://discord.gg/7J9E7bNvX)** for discussions, support, and updates!
-
-Join our **[Telegram group](https://t.me/instagramautomationp8)** for quick help, updates, and community chat!
+- **Email:** [usmanjutt04747@gmail.com](mailto:usmanjutt04747@gmail.com)
+- **Instagram:** DM [@aurafarming.studio](https://www.instagram.com/aurafarming.studio/)
+- **LinkedIn:** [Muhammad Usman Tariq](https://www.linkedin.com/in/muhammad-usman-tariq-ab33ab32a/)
 
 Good first issues:
 
@@ -529,14 +525,6 @@ Good first issues:
 - Add tests for API routes
 - Improve webhook logging
 - Add provider-agnostic AI configuration
-
----
-
-## ❤️ Sponsors
-
-A huge thank you to our amazing sponsors for supporting this project!
-
-- [@Divypratap93](https://github.com/Divypratap93) — $10 🇬🇧
 
 ---
 
