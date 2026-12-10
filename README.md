@@ -36,11 +36,13 @@
 
 ---
 
-## Dashboard Preview
+## Dashboard Preview & Live Demo
 
 <p align="center">
   <img src="public/dashboard-preview.jpg" alt="Aura Farming Automation Dashboard" width="680">
 </p>
+
+> **Try it live:** Follow [@aurafarming.studio](https://www.instagram.com/aurafarming.studio/) and comment **`studio`** on [this Instagram Reel](https://www.instagram.com/reel/Dgwn3MhhVpo/) — the automation will verify your follow status and send you the DM automatically.
 
 ---
 
