@@ -22,6 +22,7 @@ import { toast } from "sonner"
 
 interface CreateRuleFormProps {
   userId: string
+  channel?: "instagram" | "facebook"
   triggerSource: "comment" | "dm" | "story"
   onSuccess: () => void
   editRule?: Automation | null
@@ -33,8 +34,9 @@ const STEPS = [
   { key: "settings", label: "Review", sub: "Name and publish" },
 ] as const
 
-export function CreateRuleForm({ userId, triggerSource, onSuccess, editRule }: CreateRuleFormProps) {
+export function CreateRuleForm({ userId, channel = "instagram", triggerSource, onSuccess, editRule }: CreateRuleFormProps) {
   const isEditing = !!editRule
+  const isFacebook = channel === "facebook"
   const [step, setStep] = useState(0)
 
   /* ---------- WHEN ---------- */
@@ -76,7 +78,7 @@ export function CreateRuleForm({ userId, triggerSource, onSuccess, editRule }: C
   const [loadingReels, setLoadingReels] = useState(false)
 
   useEffect(() => {
-    if (!userId) return
+    if (!userId || isFacebook) return
     let cancelled = false
     setLoadingReels(true)
     fetch(`/api/instagram/media?userId=${userId}`)
@@ -89,7 +91,7 @@ export function CreateRuleForm({ userId, triggerSource, onSuccess, editRule }: C
       .catch(() => {})
       .finally(() => !cancelled && setLoadingReels(false))
     return () => { cancelled = true }
-  }, [userId])
+  }, [userId, isFacebook])
 
   /* Prefill on edit */
   useEffect(() => {
@@ -175,8 +177,15 @@ export function CreateRuleForm({ userId, triggerSource, onSuccess, editRule }: C
 
   const needsKeywords = triggerSource === "dm" || (triggerSource === "story" && storyTriggerType !== "mention")
 
-  const whenValid = triggerSource === "comment" 
-    ? hasSelectedReelOption // Comment trigger is valid once they select a specific post or global option
+  // Facebook post IDs look like {page-id}_{post-id}; the server validates
+  // with parseFacebookAutomationPosts, this is the same check client-side.
+  const fbPostIdsValid =
+    !isFacebook ||
+    !selectedPostIds?.length ||
+    selectedPostIds.every((id) => /^\d+_\d+$/.test(id))
+
+  const whenValid = triggerSource === "comment"
+    ? hasSelectedReelOption && fbPostIdsValid // Comment trigger is valid once they select a specific post or global option
     : !needsKeywords || triggers.length > 0
 
   const buttonMessageTooLong = type === "buttons" && messageText.length > 640
@@ -197,7 +206,7 @@ export function CreateRuleForm({ userId, triggerSource, onSuccess, editRule }: C
   ]
   const sourceLabel = triggerSource === "comment" ? "comment" : triggerSource === "dm" ? "direct message" : "story"
   const validationHint = step === 0
-    ? triggerSource === "comment" && !hasSelectedReelOption ? "Choose a post, reel, or All posts to continue." : needsKeywords && triggers.length === 0 ? "Add at least one keyword to continue." : ""
+    ? triggerSource === "comment" && !hasSelectedReelOption ? "Choose a post, reel, or All posts to continue." : triggerSource === "comment" && !fbPostIdsValid ? "Facebook post IDs look like page-id_post-id (e.g. 61596199671510_123456789012345), comma-separated, up to 24." : needsKeywords && triggers.length === 0 ? "Add at least one keyword to continue." : ""
     : step === 1 && !thenValid
       ? buttonMessageTooLong ? "Keep your button message within 640 characters."
         : type === "buttons" && !validTextButtons ? "Add at least one button and fill in each label and action."
@@ -282,6 +291,7 @@ export function CreateRuleForm({ userId, triggerSource, onSuccess, editRule }: C
 
     const payload = {
       userId,
+      channel,
       name,
       trigger_source: triggerSource,
       trigger_type: isReplyAll ? "reply_all" : triggerSource === "story" ? storyTriggerType : "keyword",
@@ -315,7 +325,7 @@ export function CreateRuleForm({ userId, triggerSource, onSuccess, editRule }: C
   return (
     <div className="workflow-builder space-y-3">
       <div className="flex items-center justify-between gap-3">
-        <div><p className="text-xs text-muted-foreground">{isEditing ? "Editing workflow" : "New workflow"}</p><p className="mt-1 text-sm font-semibold capitalize">Started by an Instagram {sourceLabel}</p></div>
+        <div><p className="text-xs text-muted-foreground">{isEditing ? "Editing workflow" : "New workflow"}</p><p className="mt-1 text-sm font-semibold capitalize">Started by {isFacebook ? "a Facebook" : "an Instagram"} {sourceLabel}</p></div>
         <span className="rounded-md bg-secondary px-2.5 py-1 text-xs font-medium">Step {step + 1} of {STEPS.length}</span>
       </div>
       {/* ── Sexy Stepper Timeline ── */}
@@ -405,7 +415,51 @@ export function CreateRuleForm({ userId, triggerSource, onSuccess, editRule }: C
 
               {triggerSource === "comment" && (
                 <div className="space-y-4">
-                  <FieldLabel>Choose posts or reels</FieldLabel>
+                  <FieldLabel>{isFacebook ? "Choose Facebook posts" : "Choose posts or reels"}</FieldLabel>
+                  {isFacebook && (
+                    <div className="space-y-3">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedPostIds([])}
+                        aria-pressed={selectedPostIds?.length === 0}
+                        className={`w-full rounded-xl border px-4 py-3 text-left text-sm font-semibold transition-all duration-200 ${
+                          selectedPostIds?.length === 0
+                            ? "border-accent-yellow ring-2 ring-accent-yellow/30 bg-accent-yellow/10"
+                            : "border-border bg-card hover:border-foreground/30 hover:bg-accent"
+                        }`}
+                      >
+                        All Posts — Global Trigger
+                      </button>
+                      <textarea
+                        value={(selectedPostIds || []).join(", ")}
+                        onChange={(e) => {
+                          const ids = automationPostIds(e.target.value)
+                          setSelectedPostIds(ids.length ? ids : null)
+                        }}
+                        rows={3}
+                        placeholder="61596199671510_123456789012345, 61596199671510_123456789012346"
+                        className="w-full resize-none rounded-xl border border-border bg-background px-4 py-3 text-sm text-foreground placeholder:text-muted-foreground focus:border-foreground focus:outline-none"
+                      />
+                      <p className="text-[11px] text-muted-foreground">
+                        Facebook post IDs look like page-id_post-id. Pick “All Posts” to trigger on every post, or paste up to 24 post IDs, comma-separated.
+                      </p>
+                      {!!selectedPostIds?.length && (
+                        <ul className="flex flex-wrap gap-2" aria-label="Selected Facebook posts">
+                          {selectedPostIds.map((id) => (
+                            <li key={id}>
+                              <button type="button" onClick={() => togglePost(id)}
+                                className="max-w-52 truncate rounded-full border border-border px-3 py-1 text-xs hover:bg-muted"
+                                aria-label={`Remove selected post ${id}`}>
+                                Post {id} ×
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+                  )}
+                  {!isFacebook && (
+                  <>
                   {!!selectedPostIds?.length && (
                     <ul className="flex flex-wrap gap-2" aria-label="Selected posts and reels">
                       {selectedPostIds.map((id) => (
@@ -497,6 +551,7 @@ export function CreateRuleForm({ userId, triggerSource, onSuccess, editRule }: C
                       })}
                     </div>
                   )}
+                </>)}
                 </div>
               )}
 
@@ -777,6 +832,11 @@ export function CreateRuleForm({ userId, triggerSource, onSuccess, editRule }: C
               <div className="space-y-4">
                 <FieldLabel>Delivery options</FieldLabel>
                 <ToggleRow icon={<Lock className="w-5 h-5" />} title="Follow gate required" sub="Only followers get the payload. Non-followers get follow prompt first." on={checkFollow} onToggle={() => setCheckFollow(!checkFollow)} />
+                {isFacebook && checkFollow && (
+                  <p className="text-[11px] text-muted-foreground">
+                    Facebook can&apos;t verify follows — the gate is honor-system: the person taps &apos;I Followed!&apos; and the content is sent.
+                  </p>
+                )}
                 {checkFollow && replyMode !== "public_only" && (
                   <div className="space-y-4 rounded-2xl border border-border p-4">
                     <label className="block space-y-2 text-xs font-medium">
