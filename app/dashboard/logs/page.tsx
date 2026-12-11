@@ -116,7 +116,13 @@ export default function TriggerLogsPage() {
                     </td>
                     <td className="px-4 py-3 font-mono text-[11px] text-muted-foreground">{log.actionTaken}</td>
                     <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">
-                      {new Date(log.createdAt).toLocaleString()}
+                      {new Date(log.createdAt).toLocaleString([], {
+                        year: "numeric",
+                        month: "numeric",
+                        day: "numeric",
+                        hour: "numeric",
+                        minute: "2-digit",
+                      })}
                     </td>
                   </tr>
                 ))}
