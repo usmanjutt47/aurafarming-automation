@@ -28,10 +28,17 @@ export async function GET(request: NextRequest) {
         matched: Boolean(row.data.matched),
         isFollower: row.data.is_follower ?? null,
         actionTaken: row.data.action_taken || "",
+        channel: row.data.channel || "instagram",
         createdAt: row.data.created_at || row.created_at,
       }))
 
-    return NextResponse.json({ logs })
+    const channelFilter = request.nextUrl.searchParams.get("channel")
+    const filteredLogs =
+      channelFilter === "instagram" || channelFilter === "facebook"
+        ? logs.filter((log) => log.channel === channelFilter)
+        : logs
+
+    return NextResponse.json({ logs: filteredLogs })
   } catch (error) {
     console.error("[dashboard/logs] Error:", error)
     return NextResponse.json({ error: "Failed to fetch trigger logs" }, { status: 500 })

@@ -14,3 +14,14 @@ export function parseAutomationPosts(value: unknown): string | null {
   }
   return ids.join(",")
 }
+
+export function parseFacebookAutomationPosts(value: unknown): string | null {
+  if (value == null || value === "") return null
+  if (typeof value !== "string") throw new Error("Invalid Facebook post IDs")
+
+  const ids = automationPostIds(value)
+  if (!ids.length || ids.length > MAX_AUTOMATION_POSTS || ids.some((id) => !/^\d+_\d+$/.test(id))) {
+    throw new Error(`Choose up to ${MAX_AUTOMATION_POSTS} valid Facebook posts (format: page-id_post-id)`)
+  }
+  return ids.join(",")
+}
