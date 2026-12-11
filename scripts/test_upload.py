@@ -147,6 +147,8 @@ single_test_file = "generated_video (6).mp4"
 if os.path.exists(single_test_file):
     # Copy it to folder for testing
     import shutil
+import utils.transport
+import utils.session
     shutil.copy(single_test_file, os.path.join(FOLDER_PATH, "test_video.mp4"))
 
 files = [f for f in os.listdir(FOLDER_PATH) if f.endswith('.mp4')]

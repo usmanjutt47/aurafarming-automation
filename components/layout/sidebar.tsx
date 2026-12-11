@@ -62,7 +62,7 @@ export function Sidebar({ className, username = "creator", profilePic, onLogout,
           <Settings2 className="size-[17px] shrink-0" strokeWidth={1.6} aria-hidden="true" />
           {!collapsed && <span>Preferences</span>}
         </Link>
-        <a href="https://t.me/instagramautomationp8" target="_blank" rel="noopener noreferrer" aria-label={collapsed ? "Help and support" : undefined} title={collapsed ? "Help and support" : undefined} className={itemClass(false)}>
+        <a href="https://www.linkedin.com/in/muhammad-usman-tariq-ab33ab32a/" target="_blank" rel="noopener noreferrer" aria-label={collapsed ? "Help and support" : undefined} title={collapsed ? "Help and support" : undefined} className={itemClass(false)}>
           <LifeBuoy className="size-[17px] shrink-0" strokeWidth={1.6} aria-hidden="true" />
           {!collapsed && <span>Help and support</span>}
           {!collapsed && <ArrowUpRight className="ml-auto size-3.5 opacity-50" aria-hidden="true" />}
