@@ -210,6 +210,19 @@ CREATE TABLE IF NOT EXISTS public.unlock_attempts (
 );
 
 -- ==========================================
+-- 13. Table: public.facebook_pages
+-- ==========================================
+CREATE TABLE IF NOT EXISTS public.facebook_pages (
+  page_id TEXT PRIMARY KEY,
+  user_id BIGINT NOT NULL REFERENCES public.users(id) ON DELETE CASCADE,
+  page_name TEXT NOT NULL,
+  access_token TEXT NOT NULL,
+  subscribed_fields TEXT NOT NULL DEFAULT 'feed,messages,messaging_postbacks',
+  created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+);
+
+-- ==========================================
 -- Indexes for performance
 -- ==========================================
 CREATE INDEX IF NOT EXISTS idx_automations_trigger_source ON public.automations(trigger_source);
@@ -218,6 +231,9 @@ CREATE INDEX IF NOT EXISTS idx_content_pool_user_sequence ON public.content_pool
 CREATE INDEX IF NOT EXISTS idx_scheduler_next_run ON public.scheduler_config(next_run_at);
 CREATE INDEX IF NOT EXISTS idx_reels_posts_user_status ON public.reels_posts(user_id, status);
 CREATE INDEX IF NOT EXISTS idx_unlock_attempts_updated ON public.unlock_attempts(updated_at);
+CREATE INDEX IF NOT EXISTS idx_facebook_pages_user ON public.facebook_pages(user_id);
+CREATE INDEX IF NOT EXISTS idx_automations_channel ON public.automations(channel);
+CREATE INDEX IF NOT EXISTS idx_conversations_channel ON public.conversations(user_id, channel);
 
 -- ==========================================
 -- Storage Bucket: reels
@@ -383,6 +399,28 @@ CREATE POLICY "dm_queue_select_own" ON public.dm_queue
   FOR SELECT TO anon, authenticated
   USING (user_id = (current_setting('request.jwt.claims', true)::json->>'sub')::text);
 
+-- facebook_pages
+CREATE POLICY "facebook_pages_select_own" ON public.facebook_pages
+  FOR SELECT TO anon, authenticated
+  USING (user_id = (current_setting('request.jwt.claims', true)::json->>'sub')::bigint);
+CREATE POLICY "facebook_pages_insert_own" ON public.facebook_pages
+  FOR INSERT TO anon, authenticated
+  WITH CHECK (user_id = (current_setting('request.jwt.claims', true)::json->>'sub')::bigint);
+CREATE POLICY "facebook_pages_update_own" ON public.facebook_pages
+  FOR UPDATE TO anon, authenticated
+  USING (user_id = (current_setting('request.jwt.claims', true)::json->>'sub')::bigint);
+CREATE POLICY "facebook_pages_delete_own" ON public.facebook_pages
+  FOR DELETE TO anon, authenticated
+  USING (user_id = (current_setting('request.jwt.claims', true)::json->>'sub')::bigint);
+
+-- Manual one-time setup (apply via Supabase SQL editor — the auto-migration
+-- parser does NOT extract ALTER TABLE statements, so run these once):
+-- Channel columns (existing rows default to 'instagram'):
+--   ALTER TABLE public.automations ADD COLUMN IF NOT EXISTS channel TEXT NOT NULL DEFAULT 'instagram' CHECK (channel IN ('instagram', 'facebook'));
+--   ALTER TABLE public.conversations ADD COLUMN IF NOT EXISTS channel TEXT NOT NULL DEFAULT 'instagram' CHECK (channel IN ('instagram', 'facebook'));
+--   ALTER TABLE public.messages ADD COLUMN IF NOT EXISTS channel TEXT NOT NULL DEFAULT 'instagram' CHECK (channel IN ('instagram', 'facebook'));
+-- Full one-time migration lives in scripts/09-add-facebook-support.sql.
+
 -- Now enable RLS on every table. With policies above, anon reads are
 -- either per-user (ownership check) or denied (no policies defined).
 -- Service-role key bypasses RLS for the server-side routes.
@@ -398,6 +436,7 @@ ALTER TABLE public.scheduler_config ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.reels_posts ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.dm_queue ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.unlock_attempts ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.facebook_pages ENABLE ROW LEVEL SECURITY;
 
 -- =========================================================================
 -- RPC: bump_unlock_attempt -- atomic increment with TTL reset
