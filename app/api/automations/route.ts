@@ -1,7 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { getSupabaseServerClient } from "@/lib/supabase-server"
 import { getInstagramSession } from "@/lib/instagram-session"
-import { parseAutomationPosts } from "@/lib/automation-posts"
+import { parseAutomationPosts, parseFacebookAutomationPosts } from "@/lib/automation-posts"
 
 function unauthorized() {
   return NextResponse.json({ error: "Sign in to Instagram again to manage automations." }, { status: 401 })
@@ -18,14 +18,13 @@ export async function GET(request: NextRequest) {
     if (!userId || request.nextUrl.searchParams.get("userId") !== userId) return unauthorized()
 
     const supabase = await getSupabaseServerClient()
+    const channel = request.nextUrl.searchParams.get("channel")
+    let query = supabase.from("automations").select("*").eq("user_id", userId)
+    if (channel === "instagram" || channel === "facebook") query = query.eq("channel", channel)
 
     // STABLE FIX: Fetch rules by the Login ID (userId) directly.
     // We stop caring about the shifting Business ID here.
-    const { data, error } = await supabase
-      .from("automations")
-      .select("*")
-      .eq("user_id", userId)
-      .order("created_at", { ascending: false })
+    const { data, error } = await query.order("created_at", { ascending: false })
 
     if (error) throw error
     return NextResponse.json(data)
@@ -41,12 +40,14 @@ export async function POST(request: NextRequest) {
   try {
     const body = await readJson(request)
     if (!body) return NextResponse.json({ error: "Expected a JSON request." }, { status: 400 })
-    const { userId, name, trigger_source, trigger_type, trigger_value, content, specific_media_id } = body
+    const { userId, name, trigger_source, trigger_type, trigger_value, content, specific_media_id, channel } = body
     if (userId !== owner) return unauthorized()
 
     if (!userId || !name || !trigger_value || !content || !trigger_source) {
       return NextResponse.json({ error: "Missing fields" }, { status: 400 })
     }
+
+    const ruleChannel = channel === "facebook" ? "facebook" : "instagram"
 
     // Validate trigger_source
     if (!['comment', 'dm', 'story'].includes(trigger_source)) {
@@ -55,7 +56,10 @@ export async function POST(request: NextRequest) {
 
     let postIds: string | null
     try {
-      postIds = parseAutomationPosts(specific_media_id)
+      postIds =
+        ruleChannel === "facebook"
+          ? parseFacebookAutomationPosts(specific_media_id)
+          : parseAutomationPosts(specific_media_id)
     } catch (error) {
       return NextResponse.json({ error: (error as Error).message }, { status: 400 })
     }
@@ -73,6 +77,7 @@ export async function POST(request: NextRequest) {
       .insert({
         user_id: userId,
         name,
+        channel: ruleChannel,
         trigger_source,
         trigger_type: trigger_type || "keyword",
         trigger_value: finalTriggerValue,
@@ -114,7 +119,7 @@ export async function PUT(request: NextRequest) {
   try {
     const body = await readJson(request)
     if (!body) return NextResponse.json({ error: "Expected a JSON request." }, { status: 400 })
-    const { id, name, trigger_source, trigger_type, trigger_value, content, specific_media_id } = body
+    const { id, name, trigger_source, trigger_type, trigger_value, content, specific_media_id, channel } = body
 
     if (!id || !name || !trigger_value || !content) {
       return NextResponse.json({ error: "Missing fields" }, { status: 400 })
@@ -125,9 +130,14 @@ export async function PUT(request: NextRequest) {
       return NextResponse.json({ error: "Invalid trigger source" }, { status: 400 })
     }
 
+    const ruleChannel = channel === "facebook" ? "facebook" : channel === "instagram" ? "instagram" : null
+
     let postIds: string | null
     try {
-      postIds = parseAutomationPosts(specific_media_id)
+      postIds =
+        ruleChannel === "facebook"
+          ? parseFacebookAutomationPosts(specific_media_id)
+          : parseAutomationPosts(specific_media_id)
     } catch (error) {
       return NextResponse.json({ error: (error as Error).message }, { status: 400 })
     }
@@ -140,6 +150,12 @@ export async function PUT(request: NextRequest) {
       trigger_value: trigger_value.toLowerCase(),
       response_content: content,
       specific_media_id: postIds,
+    }
+
+    // Only update the channel when the caller passed one (old clients
+    // never change a rule's channel).
+    if (ruleChannel) {
+      updateData.channel = ruleChannel
     }
 
     // Only update trigger_source if provided

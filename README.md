@@ -56,6 +56,78 @@ INSTAGRAM_LOGIN_CONFIG_ID=
 NEXT_PUBLIC_INSTAGRAM_LOGIN_CONFIG_ID=
 ```
 
+## Facebook Page Support
+
+The same comment-to-DM automation, for Facebook Pages. One rule model,
+one dashboard — rules carry a `channel` (`instagram` | `facebook`) and the
+webhook, matching, and delivery code is channel-specific underneath.
+
+### How the Facebook flow works
+
+1. Someone comments a keyword (e.g. `AURA`) on a Page post.
+2. Meta sends a `page` webhook (`feed` field) to `/api/facebook/webhook`.
+3. The keyword is matched against the Page's active Facebook rules
+   (global, or scoped to specific post IDs).
+4. **Private reply first:** one Messenger message to the commenter via the
+   Send API (`recipient: { comment_id }`). Facebook allows exactly **one**
+   private reply per comment, within **7 days** of the comment — a second
+   attempt fails with error `#10900`.
+5. **Public reply** under the comment (default: "check your dms! 📥" or
+   the rule's `public_replies` rotation) — posted only after the private
+   reply was sent, same ordering as Instagram.
+6. Messenger DMs work the same way: keyword DMs and postbacks
+   (`UNLOCK_CONTENT_FB_<ruleId>`) are matched against Facebook DM rules.
+
+### The follow-gate limitation (read this)
+
+Facebook has **no API to check whether a user follows a Page**. The
+`/{page-id}/likes` edge returns Pages the Page likes, not users, and
+checking a specific user would need that user to grant the `user_likes`
+permission — impossible for a random commenter. So the Facebook follow
+gate is **honor-system by design**:
+
+- With `check_follow` on, the commenter gets the follow prompt card
+  (link to the Page + "I Followed!" button) as their one private reply.
+- Tapping "I Followed!" delivers the content over Messenger and is logged
+  as `follow_gate_fb_unverified_unlock`.
+- The code never claims a follow was verified. Do not "fix" this by
+  adding a check — there is nothing to call.
+
+### Meta App setup (Facebook)
+
+1. In the Meta App Dashboard, add the **Messenger** use case
+   ("Engage with customers on Messenger from Meta") and the
+   **Pages** webhook. (The Instagram use case from the main setup stays
+   as-is; this is additive.)
+2. Permissions to request (App Review for public use):
+   `pages_show_list`, `pages_manage_posts`, `pages_manage_engagement`,
+   `pages_read_engagement`, `pages_read_user_content`, `pages_messaging`,
+   `pages_manage_metadata`.
+   - Standard Access (no review) only works for people with a role on the
+     app — same limitation Instagram has. Public use needs Advanced Access
+     via App Review, with a screencast of the comment → DM flow.
+3. Webhooks product: subscribe the app to the **`page`** object, fields
+   `feed`, `messages`, `messaging_postbacks`. Callback URL:
+   `https://<your-domain>/api/facebook/webhook`, verify token =
+   `FACEBOOK_WEBHOOK_VERIFY_TOKEN`.
+4. Connect the Page in the dashboard (Settings → Facebook Page). The
+   connect flow stores the Page access token and subscribes the Page with
+   `subscribed_fields=feed,messages,messaging_postbacks`. The Page must
+   also be added to the Meta Business portfolio that owns it.
+5. Env vars (see `.env.example`): `FACEBOOK_WEBHOOK_VERIFY_TOKEN`
+   (required), `FACEBOOK_APP_ID` / `FACEBOOK_APP_SECRET` (optional —
+   default to the Instagram/Meta app values), `FACEBOOK_PAGE_ID`
+   (optional pin).
+
+### Database
+
+Run `scripts/09-add-facebook-support.sql` once in the Supabase SQL editor
+(new `facebook_pages` table, `channel` columns on `automations`,
+`conversations`, `messages`, indexes + RLS). The `CREATE TABLE`/`INDEX`
+parts are also in `schema.sql` so the auto-migration keeps them in sync;
+the `ALTER TABLE` column adds are one-time manual steps, same convention
+as the RLS policies.
+
 ## Contributing & Support
 
 Star this repo if it helped you! Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md) to get started.
