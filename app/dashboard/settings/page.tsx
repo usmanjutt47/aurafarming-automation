@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 import { Save, Loader2, Check } from "lucide-react"
 import { useInstagramSession } from "@/hooks/use-instagram-session"
+import { FacebookConnect } from "@/components/dashboard/FacebookConnect"
 
 const fields = [
     ["business_name", "Business name", "What should customers call your business?"],
@@ -66,6 +67,9 @@ export default function SettingsPage() {
                 {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : saved ? <Check className="w-4 h-4" /> : <Save className="w-4 h-4" />}
                 {saved ? "Saved" : "Save business knowledge"}
             </button>
+            <div className="mt-7">
+                <FacebookConnect />
+            </div>
         </div>
     )
 }

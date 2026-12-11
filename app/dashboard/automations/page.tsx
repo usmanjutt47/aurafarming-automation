@@ -16,6 +16,8 @@ export default function AutomationsPage() {
     const [isLoading, setIsLoading] = useState(true)
     const [needsLogin, setNeedsLogin] = useState(false)
     const [activeTab, setActiveTab] = useState<'comment' | 'dm' | 'story'>('comment')
+    const [channel, setChannel] = useState<'instagram' | 'facebook'>('instagram')
+    const [fbConnected, setFbConnected] = useState<boolean | null>(null)
     const [showCreateForm, setShowCreateForm] = useState(false)
     const [editingRule, setEditingRule] = useState<Automation | null>(null)
     const [aiEnabled, setAiEnabled] = useState(false)
@@ -71,7 +73,7 @@ export default function AutomationsPage() {
     const fetchAutomations = useCallback(async () => {
         if (!userId) return
         try {
-            const res = await fetch(`/api/automations?userId=${userId}`)
+            const res = await fetch(`/api/automations?userId=${userId}&channel=${channel}`)
             const data = await res.json()
             setNeedsLogin(res.status === 401)
             if (res.ok) setAutomations(Array.isArray(data) ? data : [])
@@ -80,6 +82,14 @@ export default function AutomationsPage() {
         } finally {
             setIsLoading(false)
         }
+    }, [userId, channel])
+
+    useEffect(() => {
+        if (!userId) return
+        fetch("/api/facebook/status")
+            .then((res) => res.json())
+            .then((data) => setFbConnected(Array.isArray(data.pages) && data.pages.length > 0))
+            .catch(() => setFbConnected(false))
     }, [userId])
 
     useEffect(() => {
@@ -114,7 +124,13 @@ export default function AutomationsPage() {
     const tabs = [
         { key: 'comment' as const, icon: <MessageCircle className="w-4 h-4" />, label: 'Comments', count: counts.comment },
         { key: 'dm' as const, icon: <Send className="w-4 h-4" />, label: 'DMs', count: counts.dm },
-        { key: 'story' as const, icon: <Sparkles className="w-4 h-4" />, label: 'Stories', count: counts.story },
+        // Facebook has no story triggers.
+        ...(channel === 'facebook' ? [] : [{ key: 'story' as const, icon: <Sparkles className="w-4 h-4" />, label: 'Stories', count: counts.story }]),
+    ]
+
+    const channelTabs = [
+        { key: 'instagram' as const, label: 'Instagram' },
+        { key: 'facebook' as const, label: 'Facebook' },
     ]
 
     return (
@@ -197,6 +213,34 @@ export default function AutomationsPage() {
                     </div>
                 )}
 
+                {/* Channel Toggle (Instagram / Facebook) */}
+                <div className="flex gap-1 rounded-xl border border-border bg-muted p-1">
+                    {channelTabs.map((ct) => (
+                        <button
+                            key={ct.key}
+                            onClick={() => { setChannel(ct.key); setEditingRule(null); setShowCreateForm(false); if (ct.key === 'facebook' && activeTab === 'story') setActiveTab('comment') }}
+                            className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-lg text-sm font-medium transition-all ${
+                                channel === ct.key
+                                    ? 'bg-card text-foreground shadow-sm'
+                                    : 'text-muted-foreground hover:bg-card/70 hover:text-foreground'
+                            }`}
+                        >
+                            {ct.label}
+                        </button>
+                    ))}
+                </div>
+
+                {/* Facebook not connected yet */}
+                {channel === 'facebook' && fbConnected === false && (
+                    <div className="rounded-2xl border border-border bg-card p-5 text-sm text-muted-foreground">
+                        No Facebook Page connected yet.{" "}
+                        <Link className="font-medium text-foreground underline" href="/dashboard/settings">
+                            Connect a Facebook Page in Settings
+                        </Link>{" "}
+                        to create Facebook automations.
+                    </div>
+                )}
+
                 {/* Pill Tabs */}
                 <div className="flex gap-1 rounded-xl border border-border bg-muted p-1">
                     {tabs.map((tab) => (
@@ -226,8 +270,9 @@ export default function AutomationsPage() {
                 {showCreateForm && (
                     <div className="animate-in fade-in slide-in-from-top-2 rounded-2xl border border-border bg-card p-5 duration-300 sm:p-7">
                         <CreateRuleForm
-                            key={editingRule?.id || activeTab}
+                            key={`${channel}-${editingRule?.id || activeTab}`}
                             userId={userId}
+                            channel={channel}
                             triggerSource={editingRule?.trigger_source || activeTab}
                             editRule={editingRule}
                             onSuccess={() => {

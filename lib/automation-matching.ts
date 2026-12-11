@@ -21,8 +21,18 @@ export function keywordMatches(triggerValue: string, text: string, allowWildcard
   })
 }
 
-export function matchCommentAutomation(rules: Automation[], mediaId: string, text: string) {
-  const commentRules = rules.filter((rule) => rule.trigger_source === "comment" && rule.is_active !== false)
+export function matchCommentAutomation(
+  rules: Automation[],
+  mediaId: string,
+  text: string,
+  channel: "instagram" | "facebook" = "instagram",
+) {
+  const commentRules = rules.filter(
+    (rule) =>
+      rule.trigger_source === "comment" &&
+      rule.is_active !== false &&
+      (rule.channel || "instagram") === channel,
+  )
   const scoped = commentRules.filter((rule) => automationPostIds(rule.specific_media_id).includes(mediaId))
   const global = commentRules.filter((rule) => !automationPostIds(rule.specific_media_id).length)
   const matchKeyword = (rule: Automation) => rule.trigger_type === "keyword" && keywordMatches(rule.trigger_value, text, false)

@@ -9,6 +9,7 @@ export async function recordOutgoingDM(
     recipientId: string
     recipientUsername?: string | null
     content: string
+    channel?: "instagram" | "facebook"
   },
 ) {
   const { userId, ownerUsername, recipientId, recipientUsername, content } = params
@@ -57,6 +58,7 @@ export async function recordOutgoingDM(
         sender_username: ownerUsername || "Aura Farming Automation",
         content,
         is_from_instagram: false,
+        channel: params.channel || "instagram",
       })
       if (msgErr) {
         console.error("[trigger-logger] Failed to insert message:", msgErr.message)
@@ -81,6 +83,7 @@ export async function recordTriggerLog(
     matched: boolean
     isFollower?: boolean | null
     actionTaken: string
+    channel?: "instagram" | "facebook"
   },
 ) {
   try {
@@ -101,6 +104,7 @@ export async function recordTriggerLog(
         matched: params.matched,
         is_follower: params.isFollower ?? null,
         action_taken: params.actionTaken,
+        channel: params.channel || "instagram",
         created_at: now,
       },
     })

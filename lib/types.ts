@@ -69,6 +69,9 @@ export interface MediaSelection {
 export interface Automation {
   id: string
   name: string
+  // Which platform this rule runs on. Defaults to "instagram" for every
+  // rule created before Facebook support existed.
+  channel?: "instagram" | "facebook"
   trigger_source: "comment" | "dm" | "story"
   trigger_value: string
   trigger_type: "keyword" | "postback" | "reply_all" | "mention" | "reaction" | "reply"
@@ -78,4 +81,13 @@ export interface Automation {
   specific_media_id?: string | null
   media_selection?: MediaSelection | null
   selected_reel_id?: string | null
+}
+
+export interface FacebookPage {
+  page_id: string
+  user_id: string
+  page_name: string
+  subscribed_fields: string
+  created_at: string
+  updated_at: string
 }
