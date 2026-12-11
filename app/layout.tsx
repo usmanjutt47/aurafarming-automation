@@ -14,7 +14,7 @@ const oswald = Oswald({
 })
 
 export const metadata: Metadata = {
-  title: "Aura Farming Automation — Instagram Automation",
+  title: "Aura Farming Automation - Instagram Automation",
   description: "Auto-reply to comments, DMs, and stories with keyword triggers.",
   icons: {
     icon: [
