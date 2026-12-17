@@ -6,6 +6,7 @@
     "build": "next build",
     "dev": "next dev",
     "lint": "eslint .",
+    "test": "node --test lib/automation-matching.test.ts",
     "start": "next start"
   },
   "dependencies": {
